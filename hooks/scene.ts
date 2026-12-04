@@ -63,36 +63,28 @@ export function scene({ frame, width, butts }: SceneInput): Row[] {
     put(x, GROUND, { ch: hash(i * 17) < 0.5 ? '╾' : '╼', ink: 'inactive' })
   }
 
-  // The smoker: block art in the theme's Claude color, eyes cut out of it.
+  // The smoker: Clawd, drawn the way Claude Code draws it, eyes notched out
+  // of the body. The right arm comes up for each drag.
   const pose = poseAt(frame)
   const t = frame % CYCLE
   const CX = 2
-  const TOP = GROUND - 4
+  const TOP = GROUND - 3
   const isBlink = frame % 57 === 0 || frame % 57 === 1
   const isBlissed = pose === 'exhale' && t < 36
-  const eye = isBlink || isBlissed ? '▄' : ' '
   const isUp = pose === 'raise' || pose === 'inhale' || pose === 'lower'
+  const eye = isBlink || isBlissed ? '▀' : '▛'
 
-  text(CX, TOP, '▗█████▖', 'claude')
-  text(CX, TOP + 1, `██${eye}█${eye}██`, 'claude')
-  // Cheeks in on the drag; an O on the way out.
-  const mouth = pose === 'inhale' ? '▀' : pose === 'exhale' && t < 33 ? ' ' : '█'
-  text(CX, TOP + 2, `███${mouth}███`, 'claude')
-  text(CX, TOP + 3, ' ▀   ▀ ', 'claude')
+  text(CX, TOP, ` ▐${eye}███${eye}█${isUp ? '▄' : ''}`, 'claude')
+  text(CX, TOP + 1, `▝▜██████${isUp ? '▘' : '▀'}`, 'claude')
+  text(CX, TOP + 2, ' ▝▝   ▝▝ ', 'claude')
 
+  // The cigarette, in the raised hand or held low at the side.
   const ember: Ink =
     pose === 'inhale' ? (t % 2 === 0 ? 'warning' : 'error') : hash(frame * 3) < 0.2 ? 'warning' : 'error'
-
-  if (isUp) {
-    put(CX + 7, TOP + 1, { ch: '▀', ink: 'claude' }, true)
-    text(CX + 8, TOP + 1, '━━', 'text')
-    put(CX + 10, TOP + 1, { ch: pose === 'inhale' ? '●' : '•', ink: ember }, true)
-  } else {
-    put(CX + 7, TOP + 2, { ch: '▄', ink: 'claude' }, true)
-    text(CX + 8, TOP + 2, '━━', 'text')
-    put(CX + 10, TOP + 2, { ch: '•', ink: ember }, true)
-  }
-  const lips = { x: CX + 7, y: TOP + 1 }
+  const tip = { x: CX + 11, y: isUp ? TOP : TOP + 1 }
+  text(CX + 9, tip.y, '━━', 'text')
+  put(tip.x, tip.y, { ch: pose === 'inhale' ? '●' : '•', ink: ember }, true)
+  const lips = { x: CX + 8, y: TOP }
 
   // Smoke: every particle a pure function of when it was born; it thins and
   // fades from the text color to the subtle one as it rises.
@@ -114,8 +106,8 @@ export function scene({ frame, width, butts }: SceneInput): Row[] {
     // A thin wisp off the ember.
     if (bornPose !== 'inhale' && born % 3 === 0 && age < 26) {
       const up = bornPose === 'raise' || bornPose === 'lower'
-      const ox = CX + 10
-      const oy = up ? TOP + 1 : TOP + 2
+      const ox = tip.x
+      const oy = up ? TOP : TOP + 1
       const x = ox + age * 0.1 + Math.sin(age * 0.35 + seed * 6.28) * (0.3 + age * 0.05)
       const y = oy - 1 - age * 0.2
       puff(x, y, age, 26, ['·', '·', '˙', '˙'])

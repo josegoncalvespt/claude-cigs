@@ -39,22 +39,36 @@ const x = col => PAD_X + col * CW
 const y = row => TOP + row * CH
 
 // Block glyphs become exact rectangles, so the block art has no seams.
+// Quadrants: TL, TR, BL, BR as [x, y] halves of the cell.
+const Q = { tl: [0, 0, 0.5, 0.5], tr: [0.5, 0, 0.5, 0.5], bl: [0, 0.5, 0.5, 0.5], br: [0.5, 0.5, 0.5, 0.5] }
 const BLOCKS = {
-  '█': [0, 0, 1, 1],
-  '▄': [0, 0.5, 1, 0.5],
-  '▀': [0, 0, 1, 0.5],
-  '▗': [0.5, 0.5, 0.5, 0.5],
-  '▖': [0, 0.5, 0.5, 0.5],
-  '━': [0, 0.42, 1, 0.16],
-  '▍': [0, 0.1, 0.4, 0.8],
+  '█': [[0, 0, 1, 1]],
+  '▄': [[0, 0.5, 1, 0.5]],
+  '▀': [[0, 0, 1, 0.5]],
+  '▌': [[0, 0, 0.5, 1]],
+  '▐': [[0.5, 0, 0.5, 1]],
+  '▗': [Q.br],
+  '▖': [Q.bl],
+  '▝': [Q.tr],
+  '▘': [Q.tl],
+  '▛': [[0, 0, 1, 0.5], Q.bl],
+  '▜': [[0, 0, 1, 0.5], Q.br],
+  '▙': [[0, 0.5, 1, 0.5], Q.tl],
+  '▟': [[0, 0.5, 1, 0.5], Q.tr],
+  '━': [[0, 0.42, 1, 0.16]],
+  '▍': [[0, 0.1, 0.4, 0.8]],
 }
 
 function glyph(col, row, ch, fill) {
   if (ch === ' ' || !fill) return ''
   const block = BLOCKS[ch]
   if (block) {
-    const [bx, by, bw, bh] = block
-    return `<rect x="${(x(col) + bx * CW).toFixed(1)}" y="${(y(row) + by * CH).toFixed(1)}" width="${(bw * CW).toFixed(1)}" height="${(bh * CH).toFixed(1)}" fill="${fill}"/>`
+    return block
+      .map(
+        ([bx, by, bw, bh]) =>
+          `<rect x="${(x(col) + bx * CW).toFixed(1)}" y="${(y(row) + by * CH).toFixed(1)}" width="${(bw * CW).toFixed(1)}" height="${(bh * CH).toFixed(1)}" fill="${fill}"/>`,
+      )
+      .join('')
   }
   return `<text x="${x(col) + CW / 2}" y="${(y(row) + CH * 0.72).toFixed(1)}" fill="${fill}">${esc(ch)}</text>`
 }
@@ -151,7 +165,7 @@ for (let f = 0; f < FRAMES; f++) {
   g += run(0, 8, spin, INK.claude) + run(0, H_ROW, spin, INK.claude)
 
   const left = Math.max(1, Math.ceil(BREAK_S - (f * FRAME_MS) / 1000))
-  g += run(51, H_ROW, `${left}s`, INK.inactive)
+  g += run(52, H_ROW, `${left}s`, INK.inactive)
 
   const typed = Math.min(QUIP.length, Math.max(0, f - 6))
   const isTyping = typed < QUIP.length
