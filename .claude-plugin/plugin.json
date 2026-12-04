@@ -1,0 +1,31 @@
+{
+  "name": "smoke-break",
+  "version": "0.1.0",
+  "description": "Claude works hard. Claude deserves a smoke break. A pixel-art back alley in your terminal, every N tool calls.",
+  "author": { "name": "josegoncalvespt", "url": "https://github.com/josegoncalvespt" },
+  "homepage": "https://github.com/josegoncalvespt/claude-cigs",
+  "repository": "https://github.com/josegoncalvespt/claude-cigs",
+  "license": "MIT",
+  "keywords": ["fun", "break", "pixel-art", "parody"],
+  "types": "./types/index.d.ts",
+  "userConfig": {
+    "break_every": {
+      "type": "number",
+      "title": "Break every",
+      "description": "Tool calls between smoke breaks.",
+      "default": 30
+    },
+    "break_seconds": {
+      "type": "number",
+      "title": "Break length (seconds)",
+      "description": "How long Claude stays outside. Claude really does stop working. 0 makes the break visual only.",
+      "default": 8
+    },
+    "stress_smoking": {
+      "type": "boolean",
+      "title": "Stress smoking",
+      "description": "Take an extra break after three failed shell commands in a row.",
+      "default": true
+    }
+  }
+}

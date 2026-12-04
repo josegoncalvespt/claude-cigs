@@ -1,0 +1,6 @@
+{
+  "name": "smoke-break",
+  "owner": { "name": "josegoncalvespt" },
+  "metadata": { "description": "Claude Cigs: Claude takes smoke breaks in your terminal." },
+  "plugins": [{ "name": "smoke-break", "source": "./" }]
+}
