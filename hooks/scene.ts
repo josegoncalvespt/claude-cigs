@@ -2,7 +2,7 @@
 // only the theme's own colors, so it sits in any terminal like it belongs.
 // A pure function of the frame number: the same frame always draws the same.
 
-export type Ink = 'claude' | 'text' | 'inactive' | 'subtle' | 'warning' | 'error'
+export type Ink = 'claude' | 'text' | 'inactive' | 'subtle' | 'warning' | 'error' | 'success'
 export type Span = { text: string; ink?: Ink }
 export type Row = Span[]
 

@@ -21,6 +21,13 @@
       "description": "How long Claude stays outside. Claude really does stop working. 0 makes the break visual only.",
       "default": 8
     },
+    "vice": {
+      "type": "string",
+      "title": "Vice",
+      "description": "What Claude does on its break. cigarette: a smoke by the fire exit. line: a line of (fake) coke on the coffee table, and it comes back wired.",
+      "options": ["cigarette", "line"],
+      "default": "cigarette"
+    },
     "stress_smoking": {
       "type": "boolean",
       "title": "Stress smoking",
