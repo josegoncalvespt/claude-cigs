@@ -85,6 +85,7 @@ Every pack comes with a government warning:
 | `break_every` | `30` | Tool calls between breaks. |
 | `break_seconds` | `8` | How long Claude stays outside. Set `0` and Claude smokes and works at the same time, like a professional. |
 | `stress_smoking` | `true` | An extra break after 3 failed shell commands in a row. |
+| `vice` | `cigarette` | What Claude does on its break. See [Other vices](#other-vices). |
 
 Change them in `/config`, or in `~/.claude/settings.json`:
 
@@ -95,6 +96,37 @@ Change them in `/config`, or in `~/.claude/settings.json`:
   }
 }
 ```
+
+## Other vices
+
+Not everyone smokes. Set `vice` to `line` and Claude chops out a line of (fake) coke on the coffee table instead, and hoovers it up through a rolled-up bill.
+
+<p align="center">
+  <img src="assets/demo-line.svg" alt="Clawd chopping out a line on a coffee table, snorting it through a rolled-up bill and bouncing back wide-eyed" width="720">
+</p>
+
+```json
+{
+  "pluginConfigs": {
+    "smoke-break": { "options": { "vice": "line" } }
+  }
+}
+```
+
+Same timing, same rules. What changes:
+
+| | `cigarette` | `line` |
+| --- | --- | --- |
+| The break | A smoke by the fire exit | A line on the coffee table |
+| Every third one | A smoke ring | A fat line |
+| Left on the ground | Butts | Empty baggies |
+| Commands | `/smoke`, `/cigs` | `/bump`, `/lines` |
+| Spinner | **Smoking a cigarette…** | **Doing a line…** |
+| Afterwards | *"ahh. okay. where were we."* | *"back. i have 14 ideas and all of them are microservices."* |
+
+And for 12 tool calls after a line, the spinner says what's really going on: **Vibrating…**, **Grinding its teeth…**, **Rewriting it in Rust…**
+
+It's powdered sugar. Don't tell Claude.
 
 ## FAQ
 
@@ -117,6 +149,8 @@ hooks/
   register.tsx   the mod: break timing, the band above the prompt, the spinner, /smoke and /cigs
   scene.ts       the smoke break scene, a pure function of the frame number
   copy.ts        everything Claude says, and every warning label
+  line-scene.ts  the line break scene, for vice: line
+  line-copy.ts   everything Claude says on a line break
   break.test.tsx tests
 scripts/
   render-demo.mjs  renders the real scene into assets/demo.svg
@@ -126,6 +160,7 @@ scripts/
 claude --plugin-dir .            # run Claude Code with your local copy
 claude plugin test .             # run the tests
 node scripts/render-demo.mjs     # redraw the README animation (Node 22.18+)
+VICE=line node scripts/render-demo.mjs   # and the line one
 ```
 
 New quips and warning labels are very welcome. Keep them lowercase; Claude is tired.

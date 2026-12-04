@@ -1,14 +1,18 @@
 // Renders assets/demo.svg: the real scene, frame by frame, as an animated SVG
 // for the README. Run with `node scripts/render-demo.mjs` (Node 22.18+).
+// VICE=line renders the other vice into assets/demo-line.svg.
 // STILL=<frame> renders one frame alone into $TMPDIR, for checking a pose.
 
 import { writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 
+import { lineScene } from '../hooks/line-scene.ts'
 import { FRAME_MS, HEIGHT, scene } from '../hooks/scene.ts'
 
+const IS_LINE = process.env.VICE === 'line'
+
 const COLS = 78
-const FRAMES = 132 // three drags, so the smoke ring comes round once
+const FRAMES = IS_LINE ? 88 : 132 // two lines; or three drags, so the smoke ring comes round once
 const CW = 9
 const CH = 19
 const PAD_X = 22
@@ -29,9 +33,9 @@ const INK = {
 const BG = '#1d1e24'
 const BAR = '#26272e'
 
-const QUIP = 'edited 14 files. my hands are shaking.'
-const WARNING = 'Secondhand tokens kill.'
-const BREAK_S = 12
+const QUIP = IS_LINE ? 'edited 14 files. i could edit 140 more. watch me.' : 'edited 14 files. my hands are shaking.'
+const WARNING = IS_LINE ? 'Contents: 100% powdered sugar. Do not tell Claude.' : 'Secondhand tokens kill.'
+const BREAK_S = IS_LINE ? 8 : 12
 const SPINNER = ['·', '✢', '✳', '✶', '✻', '✽', '✻', '✶', '✳', '✢']
 
 const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
@@ -56,6 +60,8 @@ const BLOCKS = {
   '▙': [[0, 0.5, 1, 0.5], Q.tl],
   '▟': [[0, 0.5, 1, 0.5], Q.tr],
   '━': [[0, 0.42, 1, 0.16]],
+  '▂': [[0, 0.75, 1, 0.25]],
+  '═': [[0, 0.3, 1, 0.12], [0, 0.58, 1, 0.12]],
   '▍': [[0, 0.1, 0.4, 0.8]],
 }
 
@@ -95,7 +101,7 @@ function run(col, row, s, fill, opts = {}) {
 const SCENE_ROW = 10
 const SCENE_W = COLS - 4
 const cellsOf = f =>
-  scene({ frame: f + 8, width: SCENE_W, butts: 3 }).map(r =>
+  (IS_LINE ? lineScene({ frame: f, width: SCENE_W, baggies: 3 }) : scene({ frame: f + 8, width: SCENE_W, butts: 3 })).map(r =>
     r.flatMap(s => [...s.text].map(ch => ({ ch, ink: s.ink }))),
   )
 const frames = Array.from({ length: FRAMES }, (_, f) => cellsOf(f))
@@ -124,12 +130,15 @@ base += run(0, 5, '⏺', INK.success) + run(2, 5, 'Bash', INK.text, { bold: true
 base += run(2, 6, '⎿  31 passing (2s)', INK.inactive)
 
 // The spinner, telling the truth.
-base += run(2, 8, 'Smoking a cigarette…', INK.claude) + run(23, 8, '(esc to interrupt)', INK.subtle)
+const SPIN_TEXT = IS_LINE ? 'Doing a line…' : 'Smoking a cigarette…'
+base += run(2, 8, SPIN_TEXT, INK.claude) + run(3 + SPIN_TEXT.length, 8, '(esc to interrupt)', INK.subtle)
 
 // The band header.
 const H_ROW = SCENE_ROW - 1
-base += run(2, H_ROW, 'Smoke break #4', INK.claude, { bold: true })
-base += run(16, H_ROW, ' · 30 tool calls straight · back in', INK.inactive)
+const TITLE = IS_LINE ? 'Line break #4' : 'Smoke break #4'
+const REASON = ' · 30 tool calls straight · back in'
+base += run(2, H_ROW, TITLE, INK.claude, { bold: true })
+base += run(2 + TITLE.length, H_ROW, REASON, INK.inactive)
 
 for (let r = 0; r < HEIGHT; r++) {
   for (let c = 0; c < sceneW; c++) {
@@ -165,7 +174,7 @@ for (let f = 0; f < FRAMES; f++) {
   g += run(0, 8, spin, INK.claude) + run(0, H_ROW, spin, INK.claude)
 
   const left = Math.max(1, Math.ceil(BREAK_S - (f * FRAME_MS) / 1000))
-  g += run(52, H_ROW, `${left}s`, INK.inactive)
+  g += run(3 + TITLE.length + REASON.length, H_ROW, `${left}s`, INK.inactive)
 
   const typed = Math.min(QUIP.length, Math.max(0, f - 6))
   const isTyping = typed < QUIP.length
@@ -185,7 +194,7 @@ const height = y(P_ROW + 2) + 18
 const step = (100 / FRAMES).toFixed(4)
 
 const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" font-family="${FONT}" font-size="14" text-anchor="middle" shape-rendering="crispEdges">
-<title>Claude Cigs: Claude takes a smoke break in the terminal</title>
+<title>${IS_LINE ? 'Claude Cigs: Claude does a line in the terminal' : 'Claude Cigs: Claude takes a smoke break in the terminal'}</title>
 <style>
 .f{visibility:hidden;animation:show ${DURATION}ms step-end infinite}
 @keyframes show{0%{visibility:visible}${step}%{visibility:hidden}100%{visibility:hidden}}
@@ -201,7 +210,7 @@ ${layers}
 
 const out =
   process.env.STILL === undefined
-    ? fileURLToPath(new URL('../assets/demo.svg', import.meta.url))
+    ? fileURLToPath(new URL(IS_LINE ? '../assets/demo-line.svg' : '../assets/demo.svg', import.meta.url))
     : `${process.env.TMPDIR ?? '/tmp'}/still-${process.env.STILL}.svg`
 writeFileSync(out, svg)
 console.log(`wrote ${out} (${(svg.length / 1024).toFixed(0)} KB)`)

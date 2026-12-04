@@ -19,6 +19,8 @@ declare module 'claude-code' {
       current: Shaped<Break | null>
       frame: number
       butts: number
+      /** Tool calls left before a vice's after-effects wear off. */
+      after: number
     }
   }
 }
