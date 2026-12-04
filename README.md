@@ -6,7 +6,7 @@
   <img src="assets/demo.svg" alt="Claude stepping out of the fire exit for a cigarette, right above the prompt in Claude Code" width="720">
 </p>
 
-Every 30 tool calls, Claude puts down your codebase, walks out the fire exit and lights up in a pixel-art back alley, right above your prompt.
+Every 30 tool calls, Claude puts down your codebase, steps outside and lights up, right above your prompt.
 
 It really stops working. You can watch it happen.
 
@@ -114,7 +114,7 @@ No. Claude doesn't have lungs. You do.
 ```
 hooks/
   register.tsx   the mod: break timing, the band above the prompt, the spinner, /smoke and /cigs
-  scene.ts       the back alley, a pure function of the frame number
+  scene.ts       the smoke break scene, a pure function of the frame number
   copy.ts        everything Claude says, and every warning label
   break.test.tsx tests
 scripts/

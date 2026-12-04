@@ -1,106 +1,98 @@
-// Renders assets/demo.svg: the real alley, frame by frame, as an animated SVG
+// Renders assets/demo.svg: the real scene, frame by frame, as an animated SVG
 // for the README. Run with `node scripts/render-demo.mjs` (Node 22.18+).
+// STILL=<frame> renders one frame alone into $TMPDIR, for checking a pose.
 
 import { writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 
 import { FRAME_MS, HEIGHT, scene } from '../hooks/scene.ts'
 
-const COLS = 76
-const SCENE_W = 72
+const COLS = 78
 const FRAMES = 132 // three drags, so the smoke ring comes round once
 const CW = 9
-const CH = 18
+const CH = 19
 const PAD_X = 22
-const TOP = 46
+const TOP = 50
 const FONT = `'SF Mono', 'JetBrains Mono', Menlo, Consolas, 'DejaVu Sans Mono', monospace`
 const DURATION = FRAMES * FRAME_MS
 
-const C = {
-  window: '#0e0f14',
-  bar: '#1a1b22',
-  text: '#d8d8de',
-  dim: '#8b8b96',
-  faint: '#55555f',
-  orange: '#d97757',
-  cream: '#f1e4d6',
-  green: '#7ccf8a',
-  user: '#2a2b33',
+// A dark theme, as Claude Code's own colors land in a typical terminal.
+const INK = {
+  claude: '#d97757',
+  text: '#e8e8ea',
+  inactive: '#9a9aa4',
+  subtle: '#585862',
+  warning: '#e8c26e',
+  error: '#e0705f',
+  success: '#7ccf8a',
 }
+const BG = '#1d1e24'
+const BAR = '#26272e'
 
-const QUIP = "edited 14 files. my hands are shaking."
-const WARNING = "Smoking may cause your agent to say 'You're absolutely right'."
+const QUIP = 'edited 14 files. my hands are shaking.'
+const WARNING = 'Secondhand tokens kill.'
 const BREAK_S = 12
+const SPINNER = ['·', '✢', '✳', '✶', '✻', '✽', '✻', '✶', '✳', '✢']
 
 const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
 const x = col => PAD_X + col * CW
 const y = row => TOP + row * CH
 
-// Block glyphs become exact rectangles, so the pixel art has no seams.
+// Block glyphs become exact rectangles, so the block art has no seams.
 const BLOCKS = {
   '█': [0, 0, 1, 1],
   '▄': [0, 0.5, 1, 0.5],
   '▀': [0, 0, 1, 0.5],
-  '▌': [0, 0, 0.5, 1],
-  '▐': [0.5, 0, 0.5, 1],
   '▗': [0.5, 0.5, 0.5, 0.5],
   '▖': [0, 0.5, 0.5, 0.5],
-  '▝': [0.5, 0, 0.5, 0.5],
-  '▘': [0, 0, 0.5, 0.5],
-  '▁': [0, 0.875, 1, 0.125],
-  '▔': [0, 0, 1, 0.125],
-  '▏': [0, 0, 0.125, 1],
-  '▕': [0.875, 0, 0.125, 1],
   '━': [0, 0.42, 1, 0.16],
+  '▍': [0, 0.1, 0.4, 0.8],
 }
 
-function glyph(col, row, ch, fg, bold) {
-  if (ch === ' ' || !fg) return ''
+function glyph(col, row, ch, fill) {
+  if (ch === ' ' || !fill) return ''
   const block = BLOCKS[ch]
   if (block) {
     const [bx, by, bw, bh] = block
-    return `<rect x="${(x(col) + bx * CW).toFixed(2)}" y="${(y(row) + by * CH).toFixed(2)}" width="${(bw * CW).toFixed(2)}" height="${(bh * CH).toFixed(2)}" fill="${fg}"/>`
+    return `<rect x="${(x(col) + bx * CW).toFixed(1)}" y="${(y(row) + by * CH).toFixed(1)}" width="${(bw * CW).toFixed(1)}" height="${(bh * CH).toFixed(1)}" fill="${fill}"/>`
   }
-  return `<text x="${x(col) + CW / 2}" y="${y(row) + CH * 0.72}" fill="${fg}"${bold ? ' font-weight="700"' : ''}>${esc(ch)}</text>`
+  return `<text x="${x(col) + CW / 2}" y="${(y(row) + CH * 0.72).toFixed(1)}" fill="${fill}">${esc(ch)}</text>`
 }
 
 // A run of text as one element, each glyph pinned to its cell.
-function textRun(col, row, s, fg, opts = {}) {
+function run(col, row, s, fill, opts = {}) {
   const chars = [...s]
   let out = ''
   if (opts.bg) {
-    out += `<rect x="${x(col)}" y="${y(row)}" width="${chars.length * CW}" height="${CH}" fill="${opts.bg}"/>`
+    out += `<rect x="${x(col)}" y="${y(row) + 1}" width="${chars.length * CW}" height="${CH - 2}" fill="${opts.bg}"/>`
   }
   const xs = []
-  let glyphs = ''
+  let text = ''
   chars.forEach((ch, i) => {
     if (ch === ' ') return
     xs.push(x(col + i) + CW / 2)
-    glyphs += ch
+    text += ch
   })
-  if (!glyphs) return out
+  if (!text) return out
   const attrs = `${opts.bold ? ' font-weight="700"' : ''}${opts.italic ? ' font-style="italic"' : ''}`
-  return `${out}<text x="${xs.join(' ')}" y="${y(row) + CH * 0.72}" fill="${fg}"${attrs}>${esc(glyphs)}</text>`
+  return `${out}<text x="${xs.join(' ')}" y="${(y(row) + CH * 0.72).toFixed(1)}" fill="${fill}"${attrs}>${esc(text)}</text>`
 }
 
-// The transcript above the band: a normal afternoon, until it isn't.
 const SCENE_ROW = 10
-const rowsOf = f =>
+const SCENE_W = COLS - 4
+const cellsOf = f =>
   scene({ frame: f + 8, width: SCENE_W, butts: 3 }).map(r =>
-    r.flatMap(s => [...s.text].map(ch => ({ ch, fg: s.fg, bg: s.bg, bold: !!s.bold }))),
+    r.flatMap(s => [...s.text].map(ch => ({ ch, ink: s.ink }))),
   )
+const frames = Array.from({ length: FRAMES }, (_, f) => cellsOf(f))
+const sceneW = frames[0][0].length
+const key = c => `${c.ch}|${c.ink}`
 
-const frames = Array.from({ length: FRAMES }, (_, f) => rowsOf(f))
-const key = c => `${c.ch}|${c.fg}|${c.bg}|${c.bold}`
-
-// Each cell's usual look: drawn once underneath; frames draw only departures.
+// Each cell's usual look is drawn once; frames draw only departures from it.
 const usual = frames[0].map((row, r) =>
   row.map((_, c) => {
     const seen = new Map()
-    for (const fr of frames) {
-      const k = key(fr[r][c])
-      seen.set(k, (seen.get(k) ?? 0) + 1)
-    }
+    for (const fr of frames) seen.set(key(fr[r][c]), (seen.get(key(fr[r][c])) ?? 0) + 1)
     const top = [...seen.entries()].sort((a, b) => b[1] - a[1])[0][0]
     return frames.find(fr => key(fr[r][c]) === top)[r][c]
   }),
@@ -108,87 +100,65 @@ const usual = frames[0].map((row, r) =>
 
 let base = ''
 
-// Transcript.
-base += `<rect x="${x(0) - 6}" y="${y(0)}" width="${COLS * CW + 12}" height="${CH}" rx="3" fill="${C.user}"/>`
-base += textRun(0, 0, '> fix the flaky auth tests and tidy the session middleware', C.text)
-base += textRun(0, 2, '⏺', C.green) + textRun(2, 2, 'Read', C.text, { bold: true }) + textRun(6, 2, '(src/auth/session.ts)', C.dim)
-base += textRun(0, 3, '⏺', C.green) + textRun(2, 3, 'Update', C.text, { bold: true }) + textRun(8, 3, '(src/auth/session.ts)', C.dim)
-base += textRun(2, 4, '⎿  Updated with 14 additions and 9 removals', C.dim)
-base += textRun(0, 5, '⏺', C.green) + textRun(2, 5, 'Bash', C.text, { bold: true }) + textRun(6, 5, '(npm test -- auth)', C.dim)
-base += textRun(2, 6, '⎿  31 passing (2s)', C.dim)
+// A normal afternoon, until it isn't.
+base += `<rect x="${x(0) - 6}" y="${y(0)}" width="${COLS * CW + 12}" height="${CH}" fill="#2c2d35"/>`
+base += run(0, 0, '> fix the flaky auth tests and tidy the session middleware', INK.text)
+base += run(0, 2, '⏺', INK.success) + run(2, 2, 'Read', INK.text, { bold: true }) + run(6, 2, '(src/auth/session.ts)', INK.inactive)
+base += run(0, 3, '⏺', INK.success) + run(2, 3, 'Update', INK.text, { bold: true }) + run(8, 3, '(src/auth/session.ts)', INK.inactive)
+base += run(2, 4, '⎿  Updated with 14 additions and 9 removals', INK.inactive)
+base += run(0, 5, '⏺', INK.success) + run(2, 5, 'Bash', INK.text, { bold: true }) + run(6, 5, '(npm test -- auth)', INK.inactive)
+base += run(2, 6, '⎿  31 passing (2s)', INK.inactive)
 
-// Spinner line: the truth.
-base += textRun(2, 8, 'Smoking a cigarette…', C.orange) + textRun(23, 8, '(esc to interrupt)', C.faint)
+// The spinner, telling the truth.
+base += run(2, 8, 'Smoking a cigarette…', INK.claude) + run(23, 8, '(esc to interrupt)', INK.subtle)
 
-// Band header.
-const B = SCENE_ROW - 1
-base += textRun(0, B, ' CLAUDE CIGS ', '#1a1210', { bg: C.orange, bold: true })
-base += textRun(13, B, '  smoke break #4', C.cream, { bold: true })
-base += textRun(29, B, ' · 30 tool calls without a break', C.dim)
+// The band header.
+const H_ROW = SCENE_ROW - 1
+base += run(2, H_ROW, 'Smoke break #4', INK.claude, { bold: true })
+base += run(16, H_ROW, ' · 30 tool calls straight · back in', INK.inactive)
 
-// The alley as it usually looks: background runs first, then glyphs.
 for (let r = 0; r < HEIGHT; r++) {
-  let c = 0
-  while (c < SCENE_W) {
-    const bg = usual[r][c].bg
-    let end = c
-    while (end < SCENE_W && usual[r][end].bg === bg) end++
-    if (bg) {
-      base += `<rect x="${x(c)}" y="${y(SCENE_ROW + r)}" width="${(end - c) * CW}" height="${CH}" fill="${bg}"/>`
-    }
-    c = end
-  }
-  for (let c2 = 0; c2 < SCENE_W; c2++) {
-    const cell = usual[r][c2]
-    base += glyph(c2, SCENE_ROW + r, cell.ch, cell.fg, cell.bold)
+  for (let c = 0; c < sceneW; c++) {
+    const cell = usual[r][c]
+    base += glyph(c + 2, SCENE_ROW + r, cell.ch, INK[cell.ink])
   }
 }
 
-// Warning label and prompt.
-const W_ROW = SCENE_ROW + HEIGHT + 1
-base += textRun(0, W_ROW, ' WARNING: ', '#000000', { bg: '#f5f3ee', bold: true })
-base += textRun(10, W_ROW, `${WARNING} `, '#000000', { bg: '#f5f3ee' })
-base += textRun(0, W_ROW + 1, 'back in ', C.dim)
-base += `<rect x="${x(12)}" y="${(y(W_ROW + 1) + 0.42 * CH).toFixed(2)}" width="${28 * CW}" height="${(0.16 * CH).toFixed(2)}" fill="#3a3a44"/>`
-base += textRun(42, W_ROW + 1, 'esc stubs it out', C.dim)
-const P_ROW = W_ROW + 3
-base += `<rect x="${x(0) - 4}" y="${y(P_ROW) - 4}" width="${COLS * CW + 8}" height="${CH + 8}" rx="6" fill="none" stroke="#3a3a44"/>`
-base += textRun(1, P_ROW, '>', C.dim)
+const Q_ROW = SCENE_ROW + HEIGHT
+const W_ROW = Q_ROW + 1
+base += run(2, W_ROW, ' WARNING ', BG, { bg: INK.text, bold: true })
+base += run(12, W_ROW, WARNING, INK.inactive)
 
-// One layer per frame: what moves.
-const SPIN = ['✻', '✽', '✶', '✳', '✢', '·', '✢', '✳', '✶', '✽']
+const P_ROW = W_ROW + 2
+base += `<line x1="${x(0) - 6}" x2="${x(COLS) + 6}" y1="${y(P_ROW) - 4}" y2="${y(P_ROW) - 4}" stroke="${INK.subtle}"/>`
+base += `<line x1="${x(0) - 6}" x2="${x(COLS) + 6}" y1="${y(P_ROW + 1) + 4}" y2="${y(P_ROW + 1) + 4}" stroke="${INK.subtle}"/>`
+base += run(0, P_ROW, '>', INK.text) + `<rect x="${x(2)}" y="${y(P_ROW) + 2}" width="${CW}" height="${CH - 4}" fill="${INK.text}"/>`
+
 let layers = ''
 for (let f = 0; f < FRAMES; f++) {
   let g = ''
   for (let r = 0; r < HEIGHT; r++) {
-    for (let c = 0; c < SCENE_W; c++) {
+    for (let c = 0; c < sceneW; c++) {
       const cell = frames[f][r][c]
-      if (key(cell) === key(usual[r][c])) continue
-      if (cell.bg) {
-        g += `<rect x="${x(c)}" y="${y(SCENE_ROW + r)}" width="${CW}" height="${CH}" fill="${cell.bg}"/>`
-      }
-      g += glyph(c, SCENE_ROW + r, cell.ch, cell.fg, cell.bold)
+      const was = usual[r][c]
+      if (key(cell) === key(was)) continue
+      // Paint over what is usually there, then draw this frame's cell.
+      g += `<rect x="${x(c + 2)}" y="${y(SCENE_ROW + r)}" width="${CW}" height="${CH}" fill="${BG}"/>`
+      g += glyph(c + 2, SCENE_ROW + r, cell.ch, INK[cell.ink])
     }
   }
-  g += textRun(0, 8, SPIN[Math.floor(f / 2) % SPIN.length], C.orange)
+  const spin = SPINNER[Math.floor(f / 2) % SPINNER.length]
+  g += run(0, 8, spin, INK.claude) + run(0, H_ROW, spin, INK.claude)
+
+  const left = Math.max(1, Math.ceil(BREAK_S - (f * FRAME_MS) / 1000))
+  g += run(51, H_ROW, `${left}s`, INK.inactive)
 
   const typed = Math.min(QUIP.length, Math.max(0, f - 6))
   const isTyping = typed < QUIP.length
   const quip = `“${QUIP.slice(0, typed)}${isTyping ? '' : '”'}`
-  g += textRun(0, SCENE_ROW + HEIGHT, quip, C.cream, { italic: true })
-  if (isTyping || f % 10 < 5) g += textRun([...quip].length, SCENE_ROW + HEIGHT, '▌', C.orange)
+  g += run(2, Q_ROW, quip, INK.text, { italic: true })
+  if (isTyping || f % 12 < 6) g += glyph(2 + [...quip].length, Q_ROW, '▍', INK.claude)
 
-  const elapsed = (f * FRAME_MS) / 1000
-  const left = Math.max(1, Math.ceil(BREAK_S - elapsed))
-  const barW = 28
-  const filled = Math.round((elapsed / BREAK_S) * barW)
-  const bRow = W_ROW + 1
-  g += textRun(8, bRow, `${left}s`, C.cream, { bold: true })
-  if (filled > 0) {
-    g += `<rect x="${x(12)}" y="${(y(bRow) + 0.42 * CH).toFixed(2)}" width="${filled * CW}" height="${(0.16 * CH).toFixed(2)}" fill="${C.orange}"/>`
-  }
-
-  // STILL=<frame> renders that frame alone, for checking a pose.
   if (process.env.STILL === undefined) {
     layers += `<g class="f" style="animation-delay:${f * FRAME_MS - DURATION}ms">${g}</g>`
   } else if (Number(process.env.STILL) === f) {
@@ -197,7 +167,7 @@ for (let f = 0; f < FRAMES; f++) {
 }
 
 const width = COLS * CW + PAD_X * 2
-const height = y(P_ROW) + CH + 26
+const height = y(P_ROW + 2) + 18
 const step = (100 / FRAMES).toFixed(4)
 
 const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" font-family="${FONT}" font-size="14" text-anchor="middle" shape-rendering="crispEdges">
@@ -206,11 +176,10 @@ const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${
 .f{visibility:hidden;animation:show ${DURATION}ms step-end infinite}
 @keyframes show{0%{visibility:visible}${step}%{visibility:hidden}100%{visibility:hidden}}
 </style>
-<rect width="${width}" height="${height}" rx="12" fill="${C.window}"/>
-<rect width="${width}" height="32" rx="12" fill="${C.bar}"/>
-<rect y="20" width="${width}" height="12" fill="${C.bar}"/>
+<rect width="${width}" height="${height}" rx="12" fill="${BG}"/>
+<path d="M0 12a12 12 0 0 1 12-12h${width - 24}a12 12 0 0 1 12 12v20h-${width}z" fill="${BAR}"/>
 <circle cx="20" cy="16" r="6" fill="#ff5f57"/><circle cx="40" cy="16" r="6" fill="#febc2e"/><circle cx="60" cy="16" r="6" fill="#28c840"/>
-<text x="${width / 2}" y="21" fill="${C.dim}" text-anchor="middle" font-size="12">claude — ~/work/api</text>
+<text x="${width / 2}" y="21" fill="${INK.inactive}" font-size="12">claude — ~/work/api</text>
 ${base}
 ${layers}
 </svg>
@@ -221,4 +190,4 @@ const out =
     ? fileURLToPath(new URL('../assets/demo.svg', import.meta.url))
     : `${process.env.TMPDIR ?? '/tmp'}/still-${process.env.STILL}.svg`
 writeFileSync(out, svg)
-console.log(`wrote ${out} (${(svg.length / 1024).toFixed(0)} KB, ${FRAMES} frames)`)
+console.log(`wrote ${out} (${(svg.length / 1024).toFixed(0)} KB)`)

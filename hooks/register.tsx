@@ -15,9 +15,8 @@ const LIFETIME = 'lifetime'
 const EDITS = new Set(['Edit', 'Write', 'MultiEdit', 'NotebookEdit'])
 const READS = new Set(['Read', 'Grep', 'Glob'])
 
-const ORANGE = '#d97757'
-const CREAM = '#f1e4d6'
-const DIM = '#8b8b96'
+// The spinner's own glyphs, so the header breathes like Claude Code does.
+const SPINNER = ['·', '✢', '✳', '✶', '✻', '✽', '✻', '✶', '✳', '✢']
 
 /**
  * What a break needs from the engine, handed over as closures by the hook that
@@ -34,14 +33,13 @@ type Io = {
   lifetime: () => Promise<number>
   setLifetime: (n: number) => Promise<unknown>
   toast: (text: string) => void
-  status: (text: string) => void
 }
 
 export const register: Register = (on, options) => {
   const every = Math.max(1, Math.round(Number(options.break_every ?? 30)))
   const seconds = Math.min(120, Math.max(0, Number(options.break_seconds ?? 8)))
   const isStressOn = options.stress_smoking !== false
-  // 0 seconds: the alley still plays, but Claude smokes and works at once.
+  // 0 seconds: the scene still plays, but Claude smokes and works at once.
   const isBlocking = seconds > 0
 
   // Tallies since the last break. A reload starts them over, which is fair.
@@ -100,7 +98,6 @@ export const register: Register = (on, options) => {
         await io.stubOne()
         await io.setLifetime((await io.lifetime()) + 1)
         io.toast(backLine(stubbed))
-        io.status(`🚬 ×${n} this session`)
       })().finally(() => {
         outside = null
         resolve()
@@ -158,7 +155,6 @@ export const register: Register = (on, options) => {
       lifetime: async () => Number((await $.store.get(LIFETIME)) ?? 0),
       setLifetime: n => $.store.set(LIFETIME, n),
       toast: text => $.ui.toast(text),
-      status: text => $.ui.status(text),
     }
     await takeBreak(io, 'manual')
     return { text: 'Claude grabbed a lighter and headed for the fire exit.' }
@@ -197,7 +193,6 @@ export const register: Register = (on, options) => {
       lifetime: async () => Number((await $.store.get(LIFETIME)) ?? 0),
       setLifetime: n => $.store.set(LIFETIME, n),
       toast: text => $.ui.toast(text),
-      status: text => $.ui.status(text),
     }
 
     // Every call that arrives while Claude is outside waits at the door.
@@ -235,7 +230,7 @@ export const register: Register = (on, options) => {
     return next({ ...e, props: { ...e.props, message: 'Smoking a cigarette' } })
   })
 
-  // The back alley, drawn above the prompt for the length of the break.
+  // The smoke break, drawn above the prompt for the length of the break.
   on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {
     const brk = await read($, current)
     if (!brk || e.props.hasSurvey) return next(e)
@@ -243,82 +238,49 @@ export const register: Register = (on, options) => {
     const { Box, Text } = $.ui.resolve(e)
     const f = await read($, frame)
     const now = await $.clock.now()
-    const columns = e.props.bodyColumns
     const left = Math.max(0, Math.ceil((brk.endsAt - now) / 1000))
-    const total = Math.max(1, brk.endsAt - brk.startedAt)
-    const done = Math.min(1, Math.max(0, (now - brk.startedAt) / total))
-
-    // Too narrow for the alley: one honest line.
-    if (columns < 40 || e.props.maxRows < 8) {
-      return (
-        <Text>
-          <Text color={ORANGE} weight="bold">
-            🚬 Claude is on a smoke break
-          </Text>
-          <Text color={DIM}>{` · back in ${left}s`}</Text>
-        </Text>
-      )
-    }
-
-    const width = Math.min(columns, 72)
-    const sceneRows = Math.max(4, Math.min(HEIGHT, e.props.maxRows - 4))
     const beat = f - brk.startFrame
-    const rows = scene({ frame: beat + 8, width, butts: brk.n - 1 }).slice(HEIGHT - sceneRows)
+    const glyph = SPINNER[Math.floor(beat / 2) % SPINNER.length]
+
+    const header = (
+      <Text wrap="truncate-end">
+        <Text color="claude">{`${glyph} `}</Text>
+        <Text color="claude" weight="bold">{`Smoke break #${brk.n}`}</Text>
+        <Text dimColor>{` · ${brk.reason} · back in ${left}s`}</Text>
+      </Text>
+    )
+
+    // Too small for the scene: the header alone.
+    if (e.props.bodyColumns < 34 || e.props.maxRows < 6) return header
+
+    const sceneRows = Math.max(4, Math.min(HEIGHT, e.props.maxRows - 3))
+    const rows = scene({ frame: beat + 8, width: e.props.bodyColumns - 2, butts: brk.n - 1 }).slice(
+      HEIGHT - sceneRows,
+    )
 
     const typed = Math.min(brk.quip.length, Math.max(0, beat - 6))
     const isTyping = typed < brk.quip.length
-    const cursor = isTyping || f % 10 < 5 ? '▌' : ' '
-
-    const barWidth = Math.max(10, Math.min(28, width - 34))
-    const filled = Math.round(done * barWidth)
 
     return (
       <Box flexDirection="column">
-        <Text wrap="truncate-end">
-          <Text backgroundColor={ORANGE} color="#1a1210" weight="bold">
-            {' CLAUDE CIGS '}
-          </Text>
-          <Text color={CREAM} weight="bold">
-            {`  smoke break #${brk.n}`}
-          </Text>
-          <Text color={DIM}>{` · ${brk.reason}`}</Text>
-        </Text>
+        {header}
         {rows.map((row, y) => (
           <Text key={`row-${y}`} wrap="clip">
-            {row.map(span => (
-              <Text
-                color={span.fg}
-                backgroundColor={span.bg}
-                weight={span.bold ? 'bold' : undefined}
-              >
-                {span.text}
-              </Text>
-            ))}
+            {'  '}
+            {row.map(span =>
+              span.ink ? <Text color={span.ink}>{span.text}</Text> : span.text,
+            )}
           </Text>
         ))}
         <Text wrap="truncate-end">
-          <Text color={CREAM} italic>
-            {`“${brk.quip.slice(0, typed)}${isTyping ? '' : '”'}`}
-          </Text>
-          <Text color={ORANGE}>{cursor}</Text>
+          {'  '}
+          <Text italic>{`“${brk.quip.slice(0, typed)}${isTyping ? '' : '”'}`}</Text>
+          {(isTyping || f % 12 < 6) && <Text color="claude">▍</Text>}
         </Text>
         <Text wrap="truncate-end">
-          <Text backgroundColor="#f5f3ee" color="#000000" weight="bold">
-            {' WARNING: '}
-          </Text>
-          <Text backgroundColor="#f5f3ee" color="#000000">
-            {`${brk.warning} `}
-          </Text>
-        </Text>
-        <Text wrap="truncate-end">
-          <Text color={DIM}>back in </Text>
-          <Text color={CREAM} weight="bold">{`${left}s`}</Text>
-          <Text color={DIM}>{'  '}</Text>
-          <Text color={ORANGE}>{'━'.repeat(filled)}</Text>
-          <Text color="#3a3a44">{'━'.repeat(barWidth - filled)}</Text>
-          {brk.kind !== 'manual' && isBlocking && (
-            <Text color={DIM}>{'  esc stubs it out'}</Text>
-          )}
+          {'  '}
+          <Text inverse weight="bold">{' WARNING '}</Text>
+          <Text dimColor>{` ${brk.warning}`}</Text>
         </Text>
       </Box>
     )

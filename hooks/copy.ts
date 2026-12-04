@@ -94,7 +94,7 @@ export function backLine(stubbed: boolean): string {
 }
 
 export function reasonFor(kind: 'regular' | 'stress' | 'manual', every: number, fails: number) {
-  if (kind === 'stress') return `${fails} failures in a row`
+  if (kind === 'stress') return `${fails} failed runs in a row`
   if (kind === 'manual') return 'you offered'
-  return `${every} tool calls without a break`
+  return `${every} tool calls straight`
 }

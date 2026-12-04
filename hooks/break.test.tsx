@@ -39,7 +39,7 @@ test(
     await clock.settle()
 
     const ui = await $.ui.mount({ ...BAND, surface: 'terminal' })
-    expect((await ui.find({ type: 'Text', text: /CLAUDE CIGS/ }))?.text).toContain('smoke break #1')
+    expect((await ui.find({ type: 'Text', text: /Smoke break/ }))?.text).toContain('Smoke break #1')
     expect(await ui.find({ type: 'Text', text: /WARNING/ })).toBeTruthy()
     expect(isBack).toBe(false)
 
@@ -49,12 +49,12 @@ test(
     await clock.advance(5000)
     await second
     expect(isBack).toBe(true)
-    expect(await ui.find({ type: 'Text', text: /CLAUDE CIGS/ })).toBeFalsy()
+    expect(await ui.find({ type: 'Text', text: /Smoke break/ })).toBeFalsy()
     await ui.unmount()
   },
 )
 
-test('the alley fits a narrow terminal as one line', { options: { break_every: 1 } }, async ($, on) => {
+test('a narrow terminal gets the header line alone', { options: { break_every: 1 } }, async ($, on) => {
   const clock = mock.clock(on)
   mock.store(on)
   engine(on)
@@ -64,7 +64,8 @@ test('the alley fits a narrow terminal as one line', { options: { break_every: 1
   await clock.settle()
 
   const ui = await $.ui.mount({ ...BAND, props: { ...BAND.props, bodyColumns: 30 }, surface: 'terminal' })
-  expect((await ui.find({ type: 'Text', text: /smoke break/ }))?.text).toContain('back in')
+  expect((await ui.find({ type: 'Text', text: /Smoke break/ }))?.text).toContain('back in')
+  expect(await ui.find({ type: 'Text', text: /WARNING/ })).toBeFalsy()
   await ui.unmount()
 
   await clock.advance(9000)
