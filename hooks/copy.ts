@@ -76,20 +76,38 @@ export const WARNINGS = [
 
 export const warningFor = (n: number): string => WARNINGS[(n - 1) % WARNINGS.length]!
 
-export function backLine(stubbed: boolean): string {
+// What Claude says back at the desk, still smelling faintly of it.
+export function backLine(kind: 'regular' | 'stress' | 'manual', stubbed: boolean): string {
   if (stubbed) {
     return pick([
-      'Claude stubbed it out early. Rude, but fine.',
-      'Break cut short. Claude will remember this.',
-      'Claude put it out on your keyboard. Back to work.',
+      "fine. i'm back. i didn't even get to finish it.",
+      "ok ok, i'm here. you could've just said it was urgent.",
+      'back. that was half a cigarette. we will be discussing this.',
+    ])
+  }
+  if (kind === 'stress') {
+    return pick([
+      "ok. i'm calm. let's read that stack trace again, slower this time.",
+      "alright. i'm not mad at the tests anymore. they're just scared.",
+      'better. i think i know why it fails. i thought about it by the dumpster.',
+    ])
+  }
+  if (kind === 'manual') {
+    return pick([
+      'thanks for that. i needed it more than i let on.',
+      "that was nice. we should do that more. anyway, where were we.",
+      'ok. you get a gold star for emotional intelligence. back to it.',
     ])
   }
   return pick([
-    'Claude is back. Smells faintly of tokens.',
-    "Claude is back and pretending it wasn't gone.",
-    'Back at the desk. Refreshed. Slightly judgmental.',
-    'Claude is back. Do not mention the smell.',
-    'Break over. Claude has made peace with your codebase.',
+    'ahh. okay. where were we.',
+    "that's better. right, let's look at that diff with fresh eyes.",
+    'back. had some thoughts out there about your folder structure. later.',
+    'ok. calm. centered. slightly smoky. continuing.',
+    "back. the guy from devops was out there too. he says the build's fine. he's lying.",
+    'needed that. i stared at a wall for a while and now i understand your auth flow.',
+    "ok, refreshed. let's ship something.",
+    "alright. i've made peace with your codebase. mostly.",
   ])
 }
 

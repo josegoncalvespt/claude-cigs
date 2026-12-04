@@ -32,7 +32,7 @@ type Io = {
   stubOne: () => Promise<unknown>
   lifetime: () => Promise<number>
   setLifetime: (n: number) => Promise<unknown>
-  toast: (text: string) => void
+  say: (text: string) => void
 }
 
 export const register: Register = (on, options) => {
@@ -97,7 +97,7 @@ export const register: Register = (on, options) => {
         await io.show(null)
         await io.stubOne()
         await io.setLifetime((await io.lifetime()) + 1)
-        io.toast(backLine(stubbed))
+        io.say(backLine(kind, stubbed))
       })().finally(() => {
         outside = null
         resolve()
@@ -154,7 +154,10 @@ export const register: Register = (on, options) => {
       stubOne: () => update($, butts, b => b + 1),
       lifetime: async () => Number((await $.store.get(LIFETIME)) ?? 0),
       setLifetime: n => $.store.set(LIFETIME, n),
-      toast: text => $.ui.toast(text),
+      say: text =>
+        void $.session.append({
+          message: { type: 'system', name: 'smoke-break.back', content: [{ type: 'text', text }] },
+        }),
     }
     await takeBreak(io, 'manual')
     return { text: 'Claude grabbed a lighter and headed for the fire exit.' }
@@ -192,7 +195,10 @@ export const register: Register = (on, options) => {
       stubOne: () => update($, butts, b => b + 1),
       lifetime: async () => Number((await $.store.get(LIFETIME)) ?? 0),
       setLifetime: n => $.store.set(LIFETIME, n),
-      toast: text => $.ui.toast(text),
+      say: text =>
+        void $.session.append({
+          message: { type: 'system', name: 'smoke-break.back', content: [{ type: 'text', text }] },
+        }),
     }
 
     // Every call that arrives while Claude is outside waits at the door.
@@ -222,6 +228,19 @@ export const register: Register = (on, options) => {
 
     return ran
   }).catch(($, e, next) => next(e)) // a broken break never blocks a tool
+
+  // Back at the desk: Claude says a word about it, drawn like any reply.
+  on('ui.render', { plugin: 'smoke-break', component: 'back' }, ($, e) => {
+    const { Box, Text } = $.ui.resolve(e)
+    return (
+      <Box flexDirection="row" marginTop={1}>
+        <Box width={2} flexShrink={0}>
+          <Text>⏺</Text>
+        </Box>
+        <Text>{String(e.props.text ?? "")}</Text>
+      </Box>
+    )
+  })
 
   // While Claude is outside, the spinner tells the truth.
   on('ui.render', { component: 'Spinner' }, async ($, e, next) => {

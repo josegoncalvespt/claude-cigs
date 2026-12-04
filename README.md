@@ -26,7 +26,7 @@ From a shell:
 claude plugin install smoke-break --marketplace josegoncalvespt/claude-cigs
 ```
 
-> Needs a Claude Code version that runs mods (plugins with a hooks module).
+> Needs a recent Claude Code that runs mods: plugins that hook into Claude Code itself, to draw on screen and step into tool calls. Try it with `/smoke`.
 
 ## What happens out there
 
@@ -37,6 +37,7 @@ claude plugin install smoke-break --marketplace josegoncalvespt/claude-cigs
 | You type `/smoke` | Accepts. Obviously. |
 | Every third drag | Blows a perfect smoke ring. Showing off. |
 | You press Esc | Stubs it out early. Claude will remember this. |
+| Back at the desk | Says a word about it, like anyone who just had a nice smoke: *"ahh. okay. where were we."* |
 | After each break | Leaves a butt on the ground. They pile up over the session. |
 
 While Claude is outside, the spinner stops lying: it says **Smoking a cigarette…** instead of *Thinking*.

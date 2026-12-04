@@ -28,6 +28,7 @@ test(
   async ($, on) => {
     const clock = mock.clock(on)
     mock.store(on)
+    const session = mock.session(on)
     engine(on)
     await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
 
@@ -51,6 +52,11 @@ test(
     expect(isBack).toBe(true)
     expect(await ui.find({ type: 'Text', text: /Smoke break/ })).toBeFalsy()
     await ui.unmount()
+
+    // Back at the desk, Claude says a word about it.
+    const back = session.appended().filter(row => row.message.name === 'smoke-break.back')
+    expect(back.length).toBe(1)
+    expect(back[0]?.message.type).toBe('system')
   },
 )
 
